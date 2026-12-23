@@ -211,7 +211,7 @@
       </section>
     </div>
 
-    <!-- CENTER COLUMN (5 cols): Family Calendar (Live iCal Feed) -->
+    <!-- CENTER COLUMN (5 cols): Family Calendar (Live  Feed) -->
     <section class="lg:col-span-5 glass-card bg-white/75 dark:bg-slate-900/60 border border-slate-200/70 dark:border-white/10 rounded-3xl p-4 sm:p-5 shadow-sm flex flex-col min-h-[340px]">
       <div class="flex items-center justify-between gap-2 mb-3 shrink-0">
         <div class="flex items-center gap-2.5">
@@ -382,6 +382,7 @@
     // -----------------------------------------------------------------------
     const ALBUM_SHARE_URL = 'https://photos.app.goo.gl/NLmpGEpujwWGFAJi7';
     const ICAL_URL = 'https://calendar.google.com/calendar/ical/kn2iq2thq5vln9s5r935q9mm44%40group.calendar.google.com/public/basic.ics';
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxGEFscU44ZE6n3YAL9YLarVVEFvDx5YTm88LkcBlGyUuRiE0eQ_kTssWbeohtWat8ufA/exec';
     const SLIDE_INTERVAL_MS = 8000;
 
     const STORAGE_KEYS = {
@@ -767,29 +768,21 @@
         }));
     }
 
-    async function syncIcalCalendar() {
+        async function syncIcalCalendar() {
       const statusEl = document.getElementById('syncStatusText');
-      const urls = [
-        ICAL_URL,
-        `https://api.allorigins.win/raw?url=${encodeURIComponent(ICAL_URL)}`
-      ];
-      for (const url of urls) {
-        try {
-          const res = await fetch(url);
-          if (!res.ok) continue;
-          const text = await res.text();
-          if (!text.includes('BEGIN:VCALENDAR')) continue;
-          const icalEvents = parseIcsEvents(text);
-          if (icalEvents.length > 0) {
-            events = icalEvents;
-            saveState(STORAGE_KEYS.events, events);
-            renderEvents();
-            statusEl.textContent = 'Calendar synced';
-            return;
-          }
-        } catch {
-          // Try fallback
+      try {
+        const res = await fetch(APPS_SCRIPT_URL);
+        if (!res.ok) throw new Error('Network error');
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          events = data;
+          saveState(STORAGE_KEYS.events, events);
+          renderEvents();
+          statusEl.textContent = 'Calendar synced';
+          return;
         }
+      } catch (err) {
+        console.warn('Apps Script sync failed:', err);
       }
       statusEl.textContent = 'Showing saved events';
     }
